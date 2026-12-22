@@ -40,7 +40,7 @@ The 3D models (`public/models/*.glb`) are too large for this repository, so 3D p
 | `npm run dev` | Start the local site |
 | `npm run lint` | Check the TypeScript types |
 | `npm test` | Test the cart and checkout logic |
-| `npm run test:rules` | Test the database rules (needs Java 21) |
+| `npm run test:rules` | Test the database rules (needs Java 25) |
 | `npm run build` | Build the production site |
 | `npm run deploy` | Build, then publish the site and the database rules |
 
