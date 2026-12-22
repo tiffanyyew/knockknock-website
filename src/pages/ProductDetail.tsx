@@ -1,4 +1,4 @@
-﻿import { useState, Suspense, useMemo, useCallback, useRef, useEffect, Component, type ReactNode } from 'react';
+﻿import { useState, Suspense, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Heart, ChevronRight, ChevronLeft, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -8,22 +8,14 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment, Html, useProgress, ContactShadows } from '@react-three/drei';
 import CircularGallery from '../components/CircularGallery';
 import { NormalizedGLTFModel } from '../components/NormalizedGLTFModel';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import * as THREE from 'three';
 
-class CanvasErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNode }, { hasError: boolean }> {
-  state = { hasError: false };
-  static getDerivedStateFromError() { return { hasError: true }; }
-  render() {
-    if (this.state.hasError) {
-      return this.props.fallback ?? (
-        <div className="w-full h-full flex items-center justify-center bg-[#fafafa] rounded-3xl">
-          <p className="text-gray-400 text-sm">Failed to load 3D model</p>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
+const modelError = (
+  <div className="w-full h-full flex items-center justify-center bg-[#fafafa] rounded-3xl">
+    <p className="text-gray-400 text-sm">Failed to load 3D model</p>
+  </div>
+);
 
 function ModelLoader() {
   const { active, progress } = useProgress();
@@ -187,18 +179,23 @@ export default function ProductDetail() {
         {/* Left: 3D Model Viewer */}
         <div id="product-3d-viewer" className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-[#fafafa] group scroll-mt-28">
           {modelUrl ? (
-            <CanvasErrorBoundary key={`eb-${currentChar.id}`}>
+            <ErrorBoundary key={`eb-${currentChar.id}`} fallback={modelError}>
               <Canvas camera={{ position: [0, 1.5, 6], fov: 45 }}>
                 <ambientLight intensity={0.6} />
                 <directionalLight position={[5, 10, 5]} intensity={1} />
                 <Suspense fallback={<ModelLoader />}>
                   <NormalizedGLTFModel key={currentChar.id} url={modelUrl} />
                   <ContactShadows position={[0, -1.5, 0]} opacity={0.3} scale={10} blur={2} far={4} />
-                  <Environment preset="city" />
                 </Suspense>
+                {/* Reflections come from another server, so the model must not wait for them */}
+                <ErrorBoundary>
+                  <Suspense fallback={null}>
+                    <Environment preset="city" />
+                  </Suspense>
+                </ErrorBoundary>
                 <CameraReset charId={currentChar.id} />
               </Canvas>
-            </CanvasErrorBoundary>
+            </ErrorBoundary>
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-stone-50">
               <img

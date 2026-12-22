@@ -1,9 +1,10 @@
-import { useEffect, useRef, lazy, Suspense } from 'react';
+import { useEffect, useRef, lazy, Suspense, type ReactNode } from 'react';
 import { AccessoriesProvider } from './context/AccessoriesContext';
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { onAuthStateChanged } from 'firebase/auth';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import ToastContainer from './components/Toast';
 
 // Lazy-loaded pages — each page only downloads when first visited
@@ -52,80 +53,20 @@ function FirebaseAuthSync() {
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveErrorShownRef = useRef(false);
   const didAutoRedirect = useRef(false);
+  // The user whose cloud data has been loaded. Nothing is saved before that, because
+  // the still-empty local state would overwrite their orders in the cloud.
+  const loadedUidRef = useRef<string | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const authFallback = setTimeout(() => {
-      if (!useStore.getState().authReady) useStore.getState().setAuthReady();
-    }, 5000);
-
-    const unsubAuth = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        const fromFb = storeUserFromFirebase(firebaseUser);
-        const prev = useStore.getState().user;
-
-        useStore.getState().login({
-          ...fromFb,
-          name: fromFb.name || prev?.name || 'Member',
-          email: fromFb.email || prev?.email || '',
-          phone: fromFb.phone || prev?.phone || '',
-          gender: prev?.gender || '',
-          address: prev?.address || '',
-          country: fromFb.country || prev?.country || '',
-        });
-
-        // Check admin role
-        const adminStatus = await checkIsAdmin(firebaseUser.uid, firebaseUser.email ?? '');
-        useStore.getState().setAdmin(adminStatus);
-        useStore.getState().setAuthReady();
-
-        // Auto-redirect admin to dashboard on first login only (not on every page refresh)
-        if (adminStatus && !didAutoRedirect.current) {
-          didAutoRedirect.current = true;
-          if (!window.location.pathname.startsWith('/admin')) {
-            navigate('/admin');
-          }
-        }
-
-        // Load cloud data and merge into local store
-        const cloudData = await loadUserData(firebaseUser.uid);
-        if (cloudData) {
-          const store = useStore.getState();
-          useStore.setState({
-            orders: cloudData.orders?.length ? cloudData.orders : store.orders,
-            accessoryOrders: cloudData.accessoryOrders?.length ? cloudData.accessoryOrders : store.accessoryOrders,
-            collection: cloudData.collection?.length ? cloudData.collection : store.collection,
-            wishlist: cloudData.wishlist?.length ? cloudData.wishlist : store.wishlist,
-            characterWishlist: cloudData.characterWishlist?.length ? cloudData.characterWishlist : store.characterWishlist,
-            savedAddresses: cloudData.savedAddresses?.length ? cloudData.savedAddresses : store.savedAddresses,
-            cart: store.cart.length ? store.cart : (cloudData.cart ?? []),
-            accessoryCart: store.accessoryCart.length ? store.accessoryCart : (cloudData.accessoryCart ?? []),
-          });
-
-          if (cloudData.profile) {
-            useStore.getState().updateProfile({
-              name: cloudData.profile.name || fromFb.name,
-              phone: cloudData.profile.phone || '',
-              gender: cloudData.profile.gender || '',
-              address: cloudData.profile.address || '',
-              country: cloudData.profile.country || fromFb.country || '',
-            });
-          }
-        }
-      } else {
-        useStore.getState().logout();
-        useStore.getState().setAuthReady();
-      }
-    });
-
-    // Zustand subscriber — debounced Firestore sync after any state change
-    const unsubStore = useStore.subscribe((state) => {
-      if (!state.user?.uid) return;
+    const scheduleSave = () => {
+      const uid = useStore.getState().user?.uid;
+      if (!uid || loadedUidRef.current !== uid) return;
 
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       saveTimerRef.current = setTimeout(async () => {
         const s = useStore.getState();
-        if (!s.user?.uid) return;
+        if (!s.user?.uid || loadedUidRef.current !== s.user.uid) return;
         const saved = await saveUserData(s.user.uid, {
           profile: {
             name: s.user.name,
@@ -150,7 +91,85 @@ function FirebaseAuthSync() {
         }
         if (saved) saveErrorShownRef.current = false;
       }, 800);
+    };
+
+    const authFallback = setTimeout(() => {
+      if (!useStore.getState().authReady) useStore.getState().setAuthReady();
+    }, 5000);
+
+    const unsubAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+      loadedUidRef.current = null;
+      if (firebaseUser) {
+        // True once a different account has signed in (or this one signed out) while we were waiting
+        const isStale = () => auth.currentUser?.uid !== firebaseUser.uid;
+        const fromFb = storeUserFromFirebase(firebaseUser);
+        const prev = useStore.getState().user;
+
+        useStore.getState().login({
+          ...fromFb,
+          name: fromFb.name || prev?.name || 'Member',
+          email: fromFb.email || prev?.email || '',
+          phone: fromFb.phone || prev?.phone || '',
+          gender: prev?.gender || '',
+          address: prev?.address || '',
+          country: fromFb.country || prev?.country || '',
+        });
+
+        // Check admin role
+        const adminStatus = await checkIsAdmin(firebaseUser.uid, firebaseUser.email ?? '');
+        if (isStale()) return;
+        useStore.getState().setAdmin(adminStatus);
+        useStore.getState().setAuthReady();
+
+        // Auto-redirect admin to dashboard on first login only (not on every page refresh)
+        if (adminStatus && !didAutoRedirect.current) {
+          didAutoRedirect.current = true;
+          if (!window.location.pathname.startsWith('/admin')) {
+            navigate('/admin');
+          }
+        }
+
+        // Load cloud data and merge into local store
+        const loaded = await loadUserData(firebaseUser.uid);
+        if (isStale()) return;
+        if (!loaded.ok) {
+          useStore.getState().showToast('Could not load your saved data. Reload the page to try again; changes stay on this device until then.', 'error');
+          return;
+        }
+        const cloudData = loaded.data;
+        if (cloudData) {
+          const store = useStore.getState();
+          useStore.setState({
+            orders: cloudData.orders?.length ? cloudData.orders : store.orders,
+            accessoryOrders: cloudData.accessoryOrders?.length ? cloudData.accessoryOrders : store.accessoryOrders,
+            collection: cloudData.collection?.length ? cloudData.collection : store.collection,
+            wishlist: cloudData.wishlist?.length ? cloudData.wishlist : store.wishlist,
+            characterWishlist: cloudData.characterWishlist?.length ? cloudData.characterWishlist : store.characterWishlist,
+            savedAddresses: cloudData.savedAddresses?.length ? cloudData.savedAddresses : store.savedAddresses,
+            cart: store.cart.length ? store.cart : (cloudData.cart ?? []),
+            accessoryCart: store.accessoryCart.length ? store.accessoryCart : (cloudData.accessoryCart ?? []),
+          });
+
+          if (cloudData.profile) {
+            useStore.getState().updateProfile({
+              name: cloudData.profile.name || fromFb.name,
+              phone: cloudData.profile.phone || '',
+              gender: cloudData.profile.gender || '',
+              address: cloudData.profile.address || '',
+              country: cloudData.profile.country || fromFb.country || '',
+            });
+          }
+        }
+        loadedUidRef.current = firebaseUser.uid;
+        scheduleSave();
+      } else {
+        useStore.getState().logout();
+        useStore.getState().setAuthReady();
+      }
     });
+
+    // Zustand subscriber — debounced Firestore sync after any state change
+    const unsubStore = useStore.subscribe(scheduleSave);
 
     return () => {
       clearTimeout(authFallback);
@@ -171,6 +190,29 @@ function PageLoader() {
   );
 }
 
+/** Shows a message instead of a blank page, and recovers when the visitor opens another page. */
+function PageErrorBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary
+      key={pathname}
+      fallback={
+        <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+          <p className="text-lg font-bold">This page could not load.</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="rounded-full bg-black px-6 py-3 text-sm font-bold text-white"
+          >
+            Reload
+          </button>
+        </div>
+      }
+    >
+      {children}
+    </ErrorBoundary>
+  );
+}
+
 export default function App() {
   return (
     <AccessoriesProvider>
@@ -183,9 +225,11 @@ export default function App() {
         <Route
           path="/admin/*"
           element={
-            <Suspense fallback={<PageLoader />}>
-              <AdminLayout />
-            </Suspense>
+            <PageErrorBoundary>
+              <Suspense fallback={<PageLoader />}>
+                <AdminLayout />
+              </Suspense>
+            </PageErrorBoundary>
           }
         />
 
@@ -197,28 +241,30 @@ export default function App() {
               <div className="page-atmosphere" aria-hidden />
               <Navbar />
               <main className="relative z-10 flex w-full flex-1 flex-col">
-                <Suspense fallback={<PageLoader />}>
-                  <Routes>
-                    <Route path="/" element={<Home />} />
-                    <Route path="/product" element={<Shop />} />
-                    <Route path="/product/:id" element={<ProductDetail />} />
-                    <Route path="/character/:id" element={<CharacterDetail />} />
-                    <Route path="/collection" element={<Collection />} />
-                    <Route path="/cart" element={<Cart />} />
-                    <Route path="/checkout" element={<Checkout />} />
-                    <Route path="/order-confirmation" element={<OrderConfirmation />} />
-                    <Route path="/category" element={<Category />} />
-                    <Route path="/category/phone-case/:id" element={<AccessoryDetail kind="phone-case" />} />
-                    <Route path="/category/phone-case" element={<PhoneCase />} />
-                    <Route path="/category/keychain/:id" element={<AccessoryDetail kind="keychain" />} />
-                    <Route path="/category/keychain" element={<Keychain />} />
-                    <Route path="/about-us" element={<AboutUs />} />
-                    <Route path="/wishlist" element={<Wishlist />} />
-                    <Route path="/profile" element={<Profile />} />
-                    <Route path="/unboxing" element={<Unboxing />} />
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </Suspense>
+                <PageErrorBoundary>
+                  <Suspense fallback={<PageLoader />}>
+                    <Routes>
+                      <Route path="/" element={<Home />} />
+                      <Route path="/product" element={<Shop />} />
+                      <Route path="/product/:id" element={<ProductDetail />} />
+                      <Route path="/character/:id" element={<CharacterDetail />} />
+                      <Route path="/collection" element={<Collection />} />
+                      <Route path="/cart" element={<Cart />} />
+                      <Route path="/checkout" element={<Checkout />} />
+                      <Route path="/order-confirmation" element={<OrderConfirmation />} />
+                      <Route path="/category" element={<Category />} />
+                      <Route path="/category/phone-case/:id" element={<AccessoryDetail kind="phone-case" />} />
+                      <Route path="/category/phone-case" element={<PhoneCase />} />
+                      <Route path="/category/keychain/:id" element={<AccessoryDetail kind="keychain" />} />
+                      <Route path="/category/keychain" element={<Keychain />} />
+                      <Route path="/about-us" element={<AboutUs />} />
+                      <Route path="/wishlist" element={<Wishlist />} />
+                      <Route path="/profile" element={<Profile />} />
+                      <Route path="/unboxing" element={<Unboxing />} />
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
+                </PageErrorBoundary>
               </main>
               <Footer />
               <ToastContainer />

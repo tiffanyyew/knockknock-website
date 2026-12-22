@@ -2,14 +2,44 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ── Helpers ────────────────────────────────────────────────────────────────
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
     // Returns true if the signed-in user is an admin.
     // Mirrors the app's checkIsAdmin() logic: checks EITHER the admins/{uid}
     // document (primary) OR the isAdmin flag on the user's own doc (fallback).
     function isAdmin() {
-      return request.auth != null && (
+      return signedIn() && (
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
         get(/databases/$(database)/documents/users/$(request.auth.uid))
           .data.get('isAdmin', false) == true
+      );
+    }
+
+    function isShortString(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+
+    // The buyer details on an order must belong to the account placing it.
+    function isOwnOrder(data, orderId) {
+      return data.id == orderId &&
+        data.userId == request.auth.uid &&
+        data.userEmail == request.auth.token.email &&
+        isShortString(data.userName, 100) &&
+        isShortString(data.date, 40) &&
+        data.shippingStatus == 'processing';
+    }
+
+    // The price must match the one saved in Firestore. Items that have no saved
+    // price yet fall back to a range check.
+    function priceMatches(price, itemPath) {
+      return price is number && price > 0 && (
+        exists(itemPath) && 'price' in get(itemPath).data
+          ? price == get(itemPath).data.price
+          : price <= 1000
       );
     }
 
@@ -18,11 +48,11 @@ service cloud.firestore {
     // Admins may also read/write any user document (e.g. syncing shippingStatus).
     // Users CANNOT set isAdmin:true on their own doc — only admins can write that field.
     match /users/{userId} {
-      allow read: if request.auth != null &&
+      allow read: if signedIn() &&
         (request.auth.uid == userId || isAdmin());
 
       // Regular user write: allowed only when the resulting doc does NOT have isAdmin:true
-      allow write: if request.auth != null &&
+      allow write: if signedIn() &&
         request.auth.uid == userId &&
         request.resource.data.get('isAdmin', false) == false;
 
@@ -34,28 +64,61 @@ service cloud.firestore {
     // Each user may only read their own entry (so the app can verify admin status
     // without exposing other admin UIDs). Writes are disabled — manage via Console.
     match /admins/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if signedIn() && request.auth.uid == userId;
       allow write: if false;
     }
 
     // ── Global orders ──────────────────────────────────────────────────────────
-    // create  — authenticated user may create an order that carries their own uid.
-    // update  — the owning user may update their order (e.g. syncing unbox status).
+    // create  — a signed-in user may create an unopened order for themselves,
+    //           with only the expected fields and the current price.
+    // update  — the owner may only open the box or cancel before it ships.
+    //           Price, shipping status and every other field are admin-only.
     // get     — the owning user or any admin may fetch a single order by id.
     // list    — only admins may run collection queries (admin dashboard).
     // delete  — only admins may delete orders (e.g. spam / test cleanup).
     match /orders/{orderId} {
-      allow create: if request.auth != null &&
-        request.resource.data.userId == request.auth.uid;
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasOnly([
+          'id', 'userId', 'userName', 'userEmail', 'seriesId',
+          'date', 'status', 'shippingStatus', 'price'
+        ]) &&
+        isOwnOrder(request.resource.data, orderId) &&
+        request.resource.data.status == 'to-unbox' &&
+        isShortString(request.resource.data.seriesId, 100) &&
+        priceMatches(
+          request.resource.data.price,
+          /databases/$(database)/documents/seriesConfig/$(request.resource.data.seriesId)
+        );
 
-      allow update: if request.auth != null &&
+      function changedFields() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      function isOpeningBox() {
+        return changedFields().hasOnly(['status', 'characterId']) &&
+          resource.data.status == 'to-unbox' &&
+          request.resource.data.status == 'unboxed' &&
+          isShortString(request.resource.data.characterId, 100);
+      }
+
+      function isCancelling() {
+        return changedFields().hasOnly(['status']) &&
+          resource.data.status == 'to-unbox' &&
+          resource.data.shippingStatus == 'processing' &&
+          request.resource.data.status == 'cancelled';
+      }
+
+      allow update: if signedIn() &&
+        resource.data.userId == request.auth.uid &&
+        (isOpeningBox() || isCancelling());
+
+      allow update: if isAdmin();
+
+      allow get: if signedIn() &&
         (resource.data.userId == request.auth.uid || isAdmin());
 
-      allow get: if request.auth != null &&
-        (resource.data.userId == request.auth.uid || isAdmin());
-
-      allow list:   if request.auth != null && isAdmin();
-      allow delete: if request.auth != null && isAdmin();
+      allow list:   if isAdmin();
+      allow delete: if isAdmin();
     }
 
     // ── Series config overrides ────────────────────────────────────────────────
@@ -75,24 +138,36 @@ service cloud.firestore {
     }
 
     // ── Accessory orders ───────────────────────────────────────────────────────
-    // Mirrors the orders collection rules.
-    // create  — authenticated user may create an accessory order with their own uid.
-    // update  — the owning user or any admin may update (e.g. shipping status sync).
+    // create  — a signed-in user may create an order for themselves, with only
+    //           the expected fields and the current price.
+    // update  — only admins (buyers have nothing to change after ordering).
     // get     — the owning user or any admin may fetch a single order.
     // list    — only admins may run collection queries (admin dashboard).
     // delete  — only admins may delete.
     match /accessoryOrders/{orderId} {
-      allow create: if request.auth != null &&
-        request.resource.data.userId == request.auth.uid;
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasOnly([
+          'id', 'userId', 'userName', 'userEmail', 'accessoryId', 'kind',
+          'variantId', 'variantLabel', 'productTitle', 'productImage',
+          'quantity', 'price', 'date', 'shippingStatus'
+        ]) &&
+        isOwnOrder(request.resource.data, orderId) &&
+        isShortString(request.resource.data.accessoryId, 100) &&
+        request.resource.data.kind in ['phone-case', 'keychain'] &&
+        request.resource.data.quantity is int &&
+        request.resource.data.quantity >= 1 &&
+        request.resource.data.quantity <= 99 &&
+        priceMatches(
+          request.resource.data.price,
+          /databases/$(database)/documents/accessories/$(request.resource.data.accessoryId)
+        );
 
-      allow update: if request.auth != null &&
+      allow get: if signedIn() &&
         (resource.data.userId == request.auth.uid || isAdmin());
 
-      allow get: if request.auth != null &&
-        (resource.data.userId == request.auth.uid || isAdmin());
-
-      allow list:   if request.auth != null && isAdmin();
-      allow delete: if request.auth != null && isAdmin();
+      allow update: if isAdmin();
+      allow list:   if isAdmin();
+      allow delete: if isAdmin();
     }
   }
 }

@@ -363,10 +363,13 @@ export default function Profile() {
                             <div className="flex gap-2">
                               <button
                                 onClick={async () => {
-                                  cancelOrder(order.id);
-                                  cancelGlobalOrder(order.id);
-                                  showToast('Order cancelled.', 'info');
                                   setCancelConfirmId(null);
+                                  if (await cancelGlobalOrder(order.id)) {
+                                    cancelOrder(order.id);
+                                    showToast('Order cancelled.', 'info');
+                                  } else {
+                                    showToast('Could not cancel. The order may have shipped already, or you are offline.', 'error');
+                                  }
                                 }}
                                 className="px-3 py-1.5 bg-red-500 text-white text-xs font-bold rounded-full hover:bg-red-600 transition-colors"
                               >

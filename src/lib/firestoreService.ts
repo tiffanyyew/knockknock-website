@@ -21,13 +21,15 @@ export interface FirestoreUserData {
   accessoryCart: AccessoryCartItem[];
 }
 
-export async function loadUserData(uid: string): Promise<FirestoreUserData | null> {
+/** `ok: false` means the data could not be read, which is different from a new user (`data: null`). */
+export type LoadResult = { ok: true; data: FirestoreUserData | null } | { ok: false };
+
+export async function loadUserData(uid: string): Promise<LoadResult> {
   try {
     const snap = await getDoc(doc(db, 'users', uid));
-    if (!snap.exists()) return null;
-    return snap.data() as FirestoreUserData;
+    return { ok: true, data: snap.exists() ? (snap.data() as FirestoreUserData) : null };
   } catch {
-    return null;
+    return { ok: false };
   }
 }
 

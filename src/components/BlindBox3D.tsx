@@ -1,6 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Float, ContactShadows, Environment, RoundedBox } from '@react-three/drei';
 import { Suspense } from 'react';
+import { ErrorBoundary } from './ErrorBoundary';
 
 export default function BlindBox3D({ color = '#FFD1DC' }: { color?: string }) {
   return (
@@ -44,8 +45,12 @@ export default function BlindBox3D({ color = '#FFD1DC' }: { color?: string }) {
           </Float>
           
           <ContactShadows position={[0, -2, 0]} opacity={0.4} scale={10} blur={2} far={4} />
-          <Environment preset="city" />
         </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={null}>
+            <Environment preset="city" />
+          </Suspense>
+        </ErrorBoundary>
         
         <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={2} />
       </Canvas>

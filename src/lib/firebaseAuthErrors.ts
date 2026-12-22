@@ -21,9 +21,11 @@ export function formatFirebaseAuthError(err: unknown, isSignup: boolean): string
       case 'auth/network-request-failed':
         return 'Network error. Check your connection and try again.';
       case 'auth/unauthorized-domain':
-        return 'This website domain is not authorized. In Firebase Console → Authentication → Settings, add tyknock-46c05.web.app under Authorized domains.';
+        // Fix: Firebase Console → Authentication → Settings → Authorized domains
+        return 'Sign-in is not available on this website address.';
       case 'auth/operation-not-allowed':
-        return 'Email/password sign-in is turned off. In Firebase Console → Authentication → Sign-in method, enable Email/Password.';
+        // Fix: Firebase Console → Authentication → Sign-in method → Email/Password
+        return 'Email sign-in is not available right now.';
       default:
         return err.message || 'Something went wrong. Please try again.';
     }

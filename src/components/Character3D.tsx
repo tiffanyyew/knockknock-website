@@ -1,6 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Float, ContactShadows, Environment, Sphere, Cylinder } from '@react-three/drei';
 import { Suspense } from 'react';
+import { ErrorBoundary } from './ErrorBoundary';
 
 export default function Character3D({ color = '#AEC6CF' }: { color?: string }) {
   return (
@@ -49,8 +50,12 @@ export default function Character3D({ color = '#AEC6CF' }: { color?: string }) {
           </Float>
           
           <ContactShadows position={[0, -1, 0]} opacity={0.4} scale={10} blur={2} far={4} />
-          <Environment preset="city" />
         </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={null}>
+            <Environment preset="city" />
+          </Suspense>
+        </ErrorBoundary>
         
         <OrbitControls enableZoom={true} autoRotate autoRotateSpeed={1} />
       </Canvas>

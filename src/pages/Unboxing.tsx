@@ -25,9 +25,6 @@ export default function Unboxing() {
   const unboxed = orders.filter(order => order.status === 'unboxed');
 
   const handleStartUnbox = (orderId: string, seriesId: string) => {
-    setActiveOrderId(orderId);
-    setUnboxingState('shaking');
-
     const series = products.find(p => p.id === seriesId);
     if (!series) return;
 
@@ -55,6 +52,8 @@ export default function Unboxing() {
 
     if (!selectedChar) return;
 
+    setActiveOrderId(orderId);
+    setUnboxingState('shaking');
     setRevealedCharacter(selectedChar);
     const char = selectedChar;
 

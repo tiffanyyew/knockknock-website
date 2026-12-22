@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import type { Group } from 'three';
 import type { MutableRefObject } from 'react';
 import { NormalizedGLTFModel } from './NormalizedGLTFModel';
+import { ErrorBoundary } from './ErrorBoundary';
 
 interface ShowcaseItem {
   modelUrl: string;
@@ -421,19 +422,22 @@ export default function ModelShowcaseSection() {
           <spotLight position={[3, 9, 5]}  angle={0.22} penumbra={0.85} intensity={3.8} color="#ffd6a0" castShadow shadow-mapSize={[1024, 1024]} />
           <spotLight position={[-5, 4, 2]} angle={0.35} penumbra={1}    intensity={2.2} color="#85e0e0" />
           <pointLight position={[0, 1, -4]} intensity={1.2} color="#c9a257" />
-          <Suspense fallback={null}>
-            <RotatingModel
-              key={item.modelUrl}
-              url={item.modelUrl}
-              rotDeltaRef={rotDeltaRef}
-              rotVelRef={rotVelRef}
-              onReady={() => setModelReady(true)}
-            />
-            <ContactShadows position={[0, -1.6, 0]} opacity={0.4} scale={8} blur={5} far={5} />
-          </Suspense>
-          <Suspense fallback={null}>
-            <Environment files="/hdri/studio_small_03_1k.hdr" />
-          </Suspense>
+          <ErrorBoundary key={item.modelUrl} onError={() => setModelReady(true)}>
+            <Suspense fallback={null}>
+              <RotatingModel
+                url={item.modelUrl}
+                rotDeltaRef={rotDeltaRef}
+                rotVelRef={rotVelRef}
+                onReady={() => setModelReady(true)}
+              />
+              <ContactShadows position={[0, -1.6, 0]} opacity={0.4} scale={8} blur={5} far={5} />
+            </Suspense>
+          </ErrorBoundary>
+          <ErrorBoundary>
+            <Suspense fallback={null}>
+              <Environment files="/hdri/studio_small_03_1k.hdr" />
+            </Suspense>
+          </ErrorBoundary>
         </Canvas>
       </div>
 

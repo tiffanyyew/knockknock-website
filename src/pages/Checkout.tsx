@@ -4,6 +4,8 @@ import { useStore } from '../store/useStore';
 import { useProducts } from '../hooks/useProducts';
 import { saveGlobalOrders, saveGlobalAccessoryOrders } from '../lib/adminService';
 import { useAccessories } from '../context/AccessoriesContext';
+import { shuffle } from '../lib/random';
+import { auth } from '../firebaseApp';
 import { CreditCard, Lock, ShieldCheck, MapPin, ChevronDown, ChevronUp, Check, Info } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -126,9 +128,7 @@ export default function Checkout() {
       const preassigned: Record<string, string[]> = {};
       for (const item of cartItems) {
         if (item.isWholeBox && item.series) {
-          const shuffled = [...item.series.characters]
-            .sort(() => Math.random() - 0.5)
-            .map(c => c.id);
+          const shuffled = shuffle(item.series.characters).map(c => c.id);
           preassigned[item.seriesId] = shuffled.slice(0, item.quantity);
         }
       }
@@ -144,19 +144,28 @@ export default function Checkout() {
         price: item.product.price,
       }));
 
-      placeOrder(priceMap, preassigned, accessoryOrderInput);
+      placeOrder(priceMap, preassigned, accessoryOrderInput, cartItems.map((item) => item.seriesId));
 
       const newOrders = useStore.getState().orders.filter((o) => !prevIds.has(o.id));
       const newAccessoryOrders = useStore.getState().accessoryOrders.filter((o) => !prevAccessoryIds.has(o.id));
 
-      if (user && newOrders.length > 0) {
-        const saved = await saveGlobalOrders(newOrders, { uid: user.uid, name: user.name, email: user.email }, priceMap);
+      // The database rules only accept the email of the signed-in account
+      const buyer = user && {
+        uid: user.uid,
+        name: (user.name || 'Member').slice(0, 100),
+        email: auth.currentUser?.email ?? user.email,
+      };
+      if (buyer && newOrders.length > 0) {
+        const saved = await saveGlobalOrders(newOrders, buyer, priceMap);
         if (!saved) {
           showToast('Order saved locally — cloud sync failed. Contact support if needed.', 'error');
         }
       }
-      if (user && newAccessoryOrders.length > 0) {
-        saveGlobalAccessoryOrders(newAccessoryOrders, { uid: user.uid, name: user.name, email: user.email });
+      if (buyer && newAccessoryOrders.length > 0) {
+        const saved = await saveGlobalAccessoryOrders(newAccessoryOrders, buyer);
+        if (!saved) {
+          showToast('Order saved locally — cloud sync failed. Contact support if needed.', 'error');
+        }
       }
       // accessoryOrders sync to users/{uid} automatically via the Zustand subscriber in App.tsx
 
@@ -165,7 +174,8 @@ export default function Checkout() {
     }, 2000);
   };
 
-  if (cartItems.length === 0 && resolvedAccessoryItems.length === 0) {
+  // While an order is being saved its items have already left the cart, so keep showing the form.
+  if (!isProcessing && cartItems.length === 0 && resolvedAccessoryItems.length === 0) {
     return (
       <div className="min-h-screen pt-32 pb-24 px-6 flex flex-col items-center justify-center text-center">
         <h2 className="text-3xl font-display font-bold text-gray-900 mb-4">No items to checkout</h2>
@@ -357,7 +367,7 @@ export default function Checkout() {
             </div>
             <div className="flex items-center gap-3 text-sm text-gray-500">
               <ShieldCheck className="w-5 h-5 text-green-500" />
-              <span>Payments are secure and encrypted.</span>
+              <span>Card details typed here are never saved or sent.</span>
             </div>
           </div>
         </div>

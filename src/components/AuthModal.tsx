@@ -8,6 +8,7 @@ import {
   sendPasswordResetEmail,
   sendEmailVerification,
 } from 'firebase/auth';
+import { FirebaseError } from 'firebase/app';
 import { useStore } from '../store/useStore';
 import { formatFirebaseAuthError } from '../lib/firebaseAuthErrors';
 import { auth } from '../firebaseApp';
@@ -75,8 +76,13 @@ export default function AuthModal({ isOpen, onClose, defaultTab = 'signup' }: Au
     try {
       await sendPasswordResetEmail(auth, email.trim());
       setResetSent(true);
-    } catch {
-      setError('Could not send reset email. Check the address and try again.');
+    } catch (err: unknown) {
+      // Same answer whether or not the account exists, so nobody can probe for registered emails
+      if (err instanceof FirebaseError && err.code === 'auth/user-not-found') {
+        setResetSent(true);
+      } else {
+        setError(formatFirebaseAuthError(err, false));
+      }
     } finally {
       setLoading(false);
     }
@@ -211,8 +217,8 @@ export default function AuthModal({ isOpen, onClose, defaultTab = 'signup' }: Au
 
                 {resetSent ? (
                   <div className="mt-8 rounded-2xl border border-green-200 bg-green-50 p-6 text-center">
-                    <p className="font-bold text-green-700">Email sent!</p>
-                    <p className="mt-1 text-sm text-green-600">Check your inbox and follow the link.</p>
+                    <p className="font-bold text-green-700">Check your email</p>
+                    <p className="mt-1 text-sm text-green-600">If that address has an account, a reset link is on its way.</p>
                     <button
                       onClick={() => { setView('auth'); setResetSent(false); }}
                       className="mt-4 text-sm font-bold text-stone-800 underline"

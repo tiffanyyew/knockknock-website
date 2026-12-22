@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { randomId } from '../lib/random';
 
 export interface Character {
   id: string;
@@ -113,7 +114,9 @@ interface StoreState {
   placeOrder: (
     priceMap: Record<string, number>,
     preassigned?: Record<string, string[]>,
-    accessoryItems?: Omit<AccessoryOrderItem, 'id' | 'date' | 'shippingStatus'>[]
+    accessoryItems?: Omit<AccessoryOrderItem, 'id' | 'date' | 'shippingStatus'>[],
+    /** Series being bought. Everything else stays in the cart. Defaults to the whole cart. */
+    seriesIds?: string[]
   ) => void;
   cancelOrder: (orderId: string) => void;
   unboxItem: (orderId: string, characterId: string) => void;
@@ -231,12 +234,16 @@ export const useStore = create<StoreState>()(
           ),
         })),
       clearAccessoryCart: () => set({ accessoryCart: [] }),
-      placeOrder: (priceMap, preassigned = {}, accessoryItems = []) =>
+      placeOrder: (priceMap, preassigned = {}, accessoryItems = [], seriesIds) =>
         set((state) => {
-          const newOrders = state.cart.flatMap((item) => {
+          const isOrdered = (seriesId: string) => !seriesIds || seriesIds.includes(seriesId);
+          const orderedAccessories = new Set(
+            accessoryItems.map((item) => `${item.accessoryId}-${item.variantId}`)
+          );
+          const newOrders = state.cart.filter((item) => isOrdered(item.seriesId)).flatMap((item) => {
             const chars = preassigned[item.seriesId] ?? [];
             return Array.from({ length: item.quantity }).map((_, idx) => ({
-              id: Math.random().toString(36).substring(2, 11),
+              id: randomId(),
               seriesId: item.seriesId,
               date: new Date().toISOString(),
               status: 'to-unbox' as const,
@@ -247,13 +254,15 @@ export const useStore = create<StoreState>()(
           });
           const newAccessoryOrders: AccessoryOrderItem[] = accessoryItems.map((item) => ({
             ...item,
-            id: Math.random().toString(36).substring(2, 11),
+            id: randomId(),
             date: new Date().toISOString(),
             shippingStatus: 'processing' as const,
           }));
           return {
-            cart: [],
-            accessoryCart: [],
+            cart: state.cart.filter((item) => !isOrdered(item.seriesId)),
+            accessoryCart: state.accessoryCart.filter(
+              (item) => !orderedAccessories.has(`${item.accessoryId}-${item.variantId}`)
+            ),
             accessoryOrders: [...state.accessoryOrders, ...newAccessoryOrders],
             orders: [...state.orders, ...newOrders],
           };
@@ -301,7 +310,7 @@ export const useStore = create<StoreState>()(
           const willBeDefault = isFirst || addr.isDefault;
           const newAddr: SavedAddress = {
             ...addr,
-            id: Math.random().toString(36).substring(2, 11),
+            id: randomId(),
             isDefault: willBeDefault,
           };
           const base = willBeDefault
@@ -341,7 +350,7 @@ export const useStore = create<StoreState>()(
         })),
       showToast: (message, type = 'success') =>
         set((state) => {
-          const id = Math.random().toString(36).substring(2, 11);
+          const id = randomId();
           return { toasts: [...state.toasts, { id, message, type }] };
         }),
       dismissToast: (id) =>
