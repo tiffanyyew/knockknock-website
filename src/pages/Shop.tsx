@@ -135,7 +135,7 @@ export default function Shop() {
                             );
                           })}
                         </div>
-                        <p className="text-white/30 text-[9px] tracking-[0.3em] uppercase mt-1">Click to explore</p>
+                        <p className="text-white/30 text-[10px] tracking-[0.3em] uppercase mt-1">Click to explore</p>
                       </div>
                     </div>
                   </div>
@@ -152,7 +152,7 @@ export default function Shop() {
                         const count = series.characters.filter(c => c.rarity === rarity).length;
                         if (!count) return null;
                         return (
-                          <span key={rarity} className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
+                          <span key={rarity} className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                             rarity === 'Secret' ? 'bg-yellow-400/12 text-yellow-600 ring-1 ring-yellow-400/25' :
                             rarity === 'Rare'   ? 'bg-purple-100 text-purple-600 ring-1 ring-purple-200' :
                             'bg-stone-100 text-stone-400 ring-1 ring-stone-200'

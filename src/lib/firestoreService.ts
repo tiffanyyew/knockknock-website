@@ -16,6 +16,8 @@ export interface FirestoreUserData {
   collection: string[];
   wishlist: string[];
   characterWishlist: string[];
+  /** Missing for people whose data was saved before accessories could be wishlisted. */
+  accessoryWishlist?: string[];
   savedAddresses: SavedAddress[];
   cart: { seriesId: string; quantity: number; isWholeBox?: boolean }[];
   accessoryCart: AccessoryCartItem[];

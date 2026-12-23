@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, Suspense, useCallback } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, useGLTF } from '@react-three/drei';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -7,6 +7,8 @@ import type { Group } from 'three';
 import type { MutableRefObject } from 'react';
 import { NormalizedGLTFModel } from './NormalizedGLTFModel';
 import { ErrorBoundary } from './ErrorBoundary';
+import { ModelCanvas } from './ModelCanvas';
+import { productsData } from '../data/products';
 
 interface ShowcaseItem {
   modelUrl: string;
@@ -19,16 +21,13 @@ interface ShowcaseItem {
 }
 
 const SHOWCASE_ITEMS: ShowcaseItem[] = [
-  { modelUrl: '/models/luna.glb',           seriesId: 's1-starry-wish', seriesName: 'EMBROIDERED DREAM',  seriesNum: '01', characterName: 'PEONY',    subtitle: 'Keeper of Whispers',   glowColor: 'rgba(255,210,60,0.25)' },
-  { modelUrl: '/models/keris.glb',          seriesId: 's2-rainforest',  seriesName: 'SOUL OF NUSANTARA', seriesNum: '02', characterName: 'KERIS',    subtitle: 'Silent Guardian',      glowColor: 'rgba(178,216,178,0.18)' },
-  { modelUrl: '/models/dalang.glb',         seriesId: 's2-rainforest',  seriesName: 'SOUL OF NUSANTARA', seriesNum: '02', characterName: 'DALANG',   subtitle: 'Weaver of Fate',       glowColor: 'rgba(201,162,87,0.18)'  },
-  { modelUrl: '/models/aurora.glb',         seriesId: 's1-starry-wish', seriesName: 'EMBROIDERED DREAM',  seriesNum: '01', characterName: 'INDIGO',   subtitle: 'Weaver of Stars',      glowColor: 'rgba(155,142,196,0.22)' },
-  { modelUrl: '/models/nusantara-fern.glb', seriesId: 's2-rainforest',  seriesName: 'SOUL OF NUSANTARA', seriesNum: '02', characterName: 'FERN',     subtitle: 'Voice of the Forest',  glowColor: 'rgba(133,224,224,0.15)' },
-  { modelUrl: '/models/nova.glb',           seriesId: 's1-starry-wish', seriesName: 'EMBROIDERED DREAM',  seriesNum: '01', characterName: 'EMERALD',  subtitle: 'Spirit of the Canopy', glowColor: 'rgba(166,214,166,0.18)' },
-  { modelUrl: '/models/stella.glb',         seriesId: 's1-starry-wish', seriesName: 'EMBROIDERED DREAM',  seriesNum: '01', characterName: 'CINNABAR', subtitle: 'The Red Navigator',    glowColor: 'rgba(255,182,193,0.22)' },
+  { modelUrl: '/models/web/luna.glb', seriesId: 's1-embroidered-dream', seriesName: 'EMBROIDERED DREAM',  seriesNum: '01', characterName: 'PEONY',    subtitle: 'Keeper of Whispers',   glowColor: 'rgba(255,210,60,0.25)' },
+  { modelUrl: '/models/web/keris.glb', seriesId: 's2-soul-of-nusantara',  seriesName: 'SOUL OF NUSANTARA', seriesNum: '02', characterName: 'KERIS',    subtitle: 'Silent Guardian',      glowColor: 'rgba(178,216,178,0.18)' },
+  { modelUrl: '/models/web/dalang.glb', seriesId: 's2-soul-of-nusantara',  seriesName: 'SOUL OF NUSANTARA', seriesNum: '02', characterName: 'DALANG',   subtitle: 'Weaver of Fate',       glowColor: 'rgba(201,162,87,0.18)'  },
+  { modelUrl: '/models/web/aurora.glb', seriesId: 's1-embroidered-dream', seriesName: 'EMBROIDERED DREAM',  seriesNum: '01', characterName: 'INDIGO',   subtitle: 'Weaver of Stars',      glowColor: 'rgba(155,142,196,0.22)' },
+  { modelUrl: '/models/web/nova.glb', seriesId: 's1-embroidered-dream', seriesName: 'EMBROIDERED DREAM',  seriesNum: '01', characterName: 'EMERALD',  subtitle: 'Spirit of the Canopy', glowColor: 'rgba(166,214,166,0.18)' },
+  { modelUrl: '/models/web/stella.glb', seriesId: 's1-embroidered-dream', seriesName: 'EMBROIDERED DREAM',  seriesNum: '01', characterName: 'CINNABAR', subtitle: 'The Red Navigator',    glowColor: 'rgba(255,182,193,0.22)' },
 ];
-
-SHOWCASE_ITEMS.forEach(item => useGLTF.preload(item.modelUrl));
 
 // ── Rotating model ────────────────────────────────────────────────────────────
 // rotDeltaRef  — accumulated pixel-delta from current drag frame
@@ -64,6 +63,17 @@ function RotatingModel({
         <NormalizedGLTFModel url={url} />
       </group>
     </group>
+  );
+}
+
+// ── Still picture for browsers that cannot show 3D ────────────────────────────
+function CharacterPicture({ item, onReady }: { item: ShowcaseItem; onReady: () => void }) {
+  useEffect(onReady, [item.modelUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+  const character = productsData.flatMap(s => s.characters).find(c => c.name.toUpperCase() === item.characterName);
+  return (
+    <div className="absolute inset-x-0 top-[12%] flex h-[50%] justify-center">
+      <img src={character?.image} alt={item.characterName} className="h-full max-w-[80vw] rounded-2xl object-cover" />
+    </div>
   );
 }
 
@@ -156,7 +166,7 @@ function RotateHint({ active }: { active: boolean }) {
 
         {/* Idle pulse ring — breathes to invite interaction */}
         <motion.circle
-          cx={cx} cy={by}
+          cx={cx} cy={by} initial={{ r: 6, opacity: 0 }}
           fill="rgba(133,224,224,0.07)"
           animate={!active ? { r: [6, 14, 6], opacity: [0, 0.9, 0] } : { r: 0, opacity: 0 }}
           transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
@@ -164,7 +174,7 @@ function RotateHint({ active }: { active: boolean }) {
 
         {/* Front node — glows when active */}
         <motion.circle
-          cx={cx} cy={by}
+          cx={cx} cy={by} initial={{ r: 4 }}
           animate={{ r: active ? 6 : 4 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
           style={{
@@ -246,7 +256,7 @@ function ArcNavigator({ items, activeIdx, onSwitch }: ArcNavProps) {
 
   return (
     <div ref={wrapRef} className="relative w-full"
-      style={{ height: ARC_H + 48, cursor: dragging ? 'grabbing' : 'grab', touchAction: 'none', userSelect: 'none' }}
+      style={{ height: ARC_H + 48, cursor: dragging ? 'grabbing' : 'grab', touchAction: 'pan-y', userSelect: 'none' }}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <svg className="absolute inset-0 overflow-visible pointer-events-none"
         style={{ width: '100%', height: '100%' }} viewBox={`0 0 ${W} ${ARC_H + 48}`}>
@@ -281,7 +291,7 @@ function ArcNavigator({ items, activeIdx, onSwitch }: ArcNavProps) {
             {distItems < 2 && (
               <div style={{
                 position: 'absolute', top: r*2+6, left: '50%', transform: 'translateX(-50%)',
-                fontSize: 7, fontWeight: 800, letterSpacing: '0.16em',
+                fontSize: 10, fontWeight: 800, letterSpacing: '0.16em',
                 textTransform: 'uppercase', whiteSpace: 'nowrap',
                 color: isActive ? 'rgba(133,224,224,0.9)' : 'rgba(255,255,255,0.2)',
                 transition: 'color 0.3s ease',
@@ -301,7 +311,10 @@ export default function ModelShowcaseSection() {
   const [idx,           setIdx]           = useState(0);
   const [transitioning, setTransitioning] = useState(false);
   const [rotActive,     setRotActive]     = useState(false);
-  const [modelReady,    setModelReady]    = useState(false);
+  const [readyUrl,      setReadyUrl]      = useState('');
+  const [mounted,       setMounted]       = useState(false); // 3D starts when the section comes near
+  const [onScreen,      setOnScreen]      = useState(false); // and pauses when it is scrolled away
+  const sectionRef = useRef<HTMLElement>(null);
   const navigate  = useNavigate();
   const idxRef    = useRef(idx);
   idxRef.current  = idx;
@@ -313,6 +326,23 @@ export default function ModelShowcaseSection() {
   const rotTimeRef  = useRef<number>(0);
 
   const item = SHOWCASE_ITEMS[idx];
+  const modelReady = readyUrl === item.modelUrl;
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => {
+      setOnScreen(entry.isIntersecting);
+      if (entry.isIntersecting) setMounted(true);
+    }, { rootMargin: '400px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Fetch only the next character ahead of time, once the current one is showing
+  useEffect(() => {
+    if (modelReady) useGLTF.preload(SHOWCASE_ITEMS[(idx + 1) % SHOWCASE_ITEMS.length].modelUrl, true);
+  }, [modelReady, idx]);
 
   // ── Pointer handlers for rotation drag (full model area) ──────────────────
   const onRotDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -362,6 +392,7 @@ export default function ModelShowcaseSection() {
 
   return (
     <section
+      ref={sectionRef}
       className="relative bg-[#0c0c0a] overflow-hidden select-none"
       style={{ height: '100svh', minHeight: 560 }}
       aria-label="3D Character Showcase"
@@ -372,7 +403,7 @@ export default function ModelShowcaseSection() {
 
       {/* Top label + counter */}
       <div className="absolute top-5 sm:top-7 inset-x-0 flex justify-between px-4 sm:px-8 z-30 pointer-events-none">
-        <p className="text-[9px] font-bold uppercase tracking-[0.65em] text-[#85e0e0]/35">Discover · 3D Showcase</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.65em] text-[#85e0e0]/35">Discover · 3D Showcase</p>
         <span className="font-display text-[11px] font-bold tabular-nums text-white/[0.15]">
           {String(idx + 1).padStart(2, '0')}
           <span className="text-white/[0.07]"> / {String(SHOWCASE_ITEMS.length).padStart(2, '0')}</span>
@@ -412,7 +443,9 @@ export default function ModelShowcaseSection() {
       <div className="absolute inset-0" style={{ zIndex: 20 }}>
         <div className="absolute inset-0 bg-[#0c0c0a] pointer-events-none transition-opacity duration-150"
           style={{ opacity: transitioning ? 1 : 0, zIndex: 25 }} aria-hidden />
-        <Canvas
+        {mounted && <ModelCanvas
+          picture={<CharacterPicture item={item} onReady={() => setReadyUrl(item.modelUrl)} />}
+          frameloop={onScreen ? 'always' : 'never'}
           gl={{ alpha: true, antialias: true }}
           camera={{ position: [0, -0.5, 2.2], fov: 52 }}
           style={{ background: 'transparent', display: 'block', width: '100%', height: '100%' }}
@@ -422,23 +455,23 @@ export default function ModelShowcaseSection() {
           <spotLight position={[3, 9, 5]}  angle={0.22} penumbra={0.85} intensity={3.8} color="#ffd6a0" castShadow shadow-mapSize={[1024, 1024]} />
           <spotLight position={[-5, 4, 2]} angle={0.35} penumbra={1}    intensity={2.2} color="#85e0e0" />
           <pointLight position={[0, 1, -4]} intensity={1.2} color="#c9a257" />
-          <ErrorBoundary key={item.modelUrl} onError={() => setModelReady(true)}>
+          <ErrorBoundary key={item.modelUrl} onError={() => setReadyUrl(item.modelUrl)}>
             <Suspense fallback={null}>
               <RotatingModel
                 url={item.modelUrl}
                 rotDeltaRef={rotDeltaRef}
                 rotVelRef={rotVelRef}
-                onReady={() => setModelReady(true)}
+                onReady={() => setReadyUrl(item.modelUrl)}
               />
               <ContactShadows position={[0, -1.6, 0]} opacity={0.4} scale={8} blur={5} far={5} />
             </Suspense>
           </ErrorBoundary>
-          <ErrorBoundary>
+          <ErrorBoundary fallback={<hemisphereLight args={['#ffffff', '#6b6256', 3]} />}>
             <Suspense fallback={null}>
-              <Environment files="/hdri/studio_small_03_1k.hdr" />
+              <Environment files="/hdri/studio_small_03_512.hdr" />
             </Suspense>
           </ErrorBoundary>
-        </Canvas>
+        </ModelCanvas>}
       </div>
 
       {/* 3D model loading indicator — fades out once model mounts */}
@@ -446,7 +479,7 @@ export default function ModelShowcaseSection() {
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 21 }}>
           <div className="flex flex-col items-center gap-3">
             <div className="w-12 h-12 rounded-full border-2 border-[#85e0e0]/15 border-t-[#85e0e0]/55 animate-spin" />
-            <p className="text-[8px] font-bold uppercase tracking-[0.55em] text-[#85e0e0]/30">Loading</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.55em] text-[#85e0e0]/30">Loading</p>
           </div>
         </div>
       )}
@@ -459,7 +492,7 @@ export default function ModelShowcaseSection() {
           top: 0,
           bottom: '32%',
           zIndex: 22,
-          touchAction: 'none',
+          touchAction: 'pan-y', // a finger can still scroll the page up and down here
           cursor: rotActive ? 'grabbing' : 'ew-resize',
         }}
         onPointerDown={onRotDown}
@@ -485,21 +518,21 @@ export default function ModelShowcaseSection() {
               transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
               className="flex items-end justify-between gap-2 sm:gap-4 flex-wrap">
               <div>
-                <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.5em] sm:tracking-[0.6em] text-[#85e0e0]/55 mb-1.5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.5em] sm:tracking-[0.6em] text-[#85e0e0]/55 mb-1.5">
                   Series {item.seriesNum} · {item.subtitle}
                 </p>
                 <h3 className="font-display font-black tracking-tight text-white leading-none"
                   style={{ fontSize: 'clamp(1.3rem, 6.5vw, 2.75rem)' }}>
                   {item.characterName}
                 </h3>
-                <p className="mt-1 text-[9px] sm:text-[11px] uppercase tracking-[0.3em] sm:tracking-[0.35em] text-white/30 font-bold">
+                <p className="mt-1 text-[10px] sm:text-[11px] uppercase tracking-[0.3em] sm:tracking-[0.35em] text-white/30 font-bold">
                   {item.seriesName}
                 </p>
               </div>
               <motion.button
                 onClick={() => navigate(`/product/${item.seriesId}`)}
                 whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
-                className="group shrink-0 flex items-center gap-1.5 sm:gap-2.5 px-4 py-2 sm:px-7 sm:py-3 rounded-full border border-white/[0.15] bg-white/[0.07] backdrop-blur-sm text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.22em] sm:tracking-[0.3em] text-white/60 hover:bg-white/[0.18] hover:text-white hover:border-white/28 transition-all duration-200"
+                className="group shrink-0 flex items-center gap-1.5 sm:gap-2.5 px-4 py-2 sm:px-7 sm:py-3 rounded-full border border-white/[0.15] bg-white/[0.07] backdrop-blur-sm text-[10px] font-bold uppercase tracking-[0.22em] sm:tracking-[0.3em] text-white/60 hover:bg-white/[0.18] hover:text-white hover:border-white/28 transition-all duration-200"
               >
                 Knock Now
                 <span className="transition-transform duration-200 group-hover:translate-x-1" aria-hidden>→</span>

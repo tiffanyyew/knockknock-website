@@ -129,6 +129,9 @@ export async function syncUnboxToGlobal(
 }
 
 export async function getAllOrders(): Promise<GlobalOrder[]> {
+  if (import.meta.env.DEV && (window as any).__adminMock?.orders) {
+    return (window as any).__adminMock.orders;
+  }
   const snap = await getDocs(
     query(collection(db, 'orders'), orderBy('date', 'desc'))
   );
@@ -186,6 +189,9 @@ export async function saveGlobalAccessoryOrders(
 }
 
 export async function getAllAccessoryOrders(): Promise<GlobalAccessoryOrder[]> {
+  if (import.meta.env.DEV && (window as any).__adminMock?.accessoryOrders) {
+    return (window as any).__adminMock.accessoryOrders;
+  }
   const snap = await getDocs(
     query(collection(db, 'accessoryOrders'), orderBy('date', 'desc'))
   );
@@ -214,3 +220,5 @@ export async function updateAccessoryOrderShippingStatus(
     return false;
   }
 }
+
+if (import.meta.env.DEV) (window as any).__adminMock = null;

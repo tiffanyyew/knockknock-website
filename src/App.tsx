@@ -32,6 +32,7 @@ import { useStore } from './store/useStore';
 import { storeUserFromFirebase } from './lib/sessionFromFirebase';
 import { loadUserData, saveUserData } from './lib/firestoreService';
 import { checkIsAdmin } from './lib/adminService';
+import { withCurrentIds } from './lib/seriesIds';
 import { getSeriesOverrides } from './lib/productsService';
 
 function ScrollToTop() {
@@ -81,6 +82,7 @@ function FirebaseAuthSync() {
           collection: s.collection,
           wishlist: s.wishlist,
           characterWishlist: s.characterWishlist,
+          accessoryWishlist: s.accessoryWishlist,
           savedAddresses: s.savedAddresses,
           cart: s.cart,
           accessoryCart: s.accessoryCart,
@@ -136,7 +138,7 @@ function FirebaseAuthSync() {
           useStore.getState().showToast('Could not load your saved data. Reload the page to try again; changes stay on this device until then.', 'error');
           return;
         }
-        const cloudData = loaded.data;
+        const cloudData = loaded.data && withCurrentIds(loaded.data);
         if (cloudData) {
           const store = useStore.getState();
           useStore.setState({
@@ -145,6 +147,7 @@ function FirebaseAuthSync() {
             collection: cloudData.collection?.length ? cloudData.collection : store.collection,
             wishlist: cloudData.wishlist?.length ? cloudData.wishlist : store.wishlist,
             characterWishlist: cloudData.characterWishlist?.length ? cloudData.characterWishlist : store.characterWishlist,
+            accessoryWishlist: cloudData.accessoryWishlist?.length ? cloudData.accessoryWishlist : store.accessoryWishlist,
             savedAddresses: cloudData.savedAddresses?.length ? cloudData.savedAddresses : store.savedAddresses,
             cart: store.cart.length ? store.cart : (cloudData.cart ?? []),
             accessoryCart: store.accessoryCart.length ? store.accessoryCart : (cloudData.accessoryCart ?? []),
@@ -163,7 +166,8 @@ function FirebaseAuthSync() {
         loadedUidRef.current = firebaseUser.uid;
         scheduleSave();
       } else {
-        useStore.getState().logout();
+        // Clear the account that was signed in. A visitor who never signed in keeps their cart.
+        if (useStore.getState().user) useStore.getState().logout();
         useStore.getState().setAuthReady();
       }
     });

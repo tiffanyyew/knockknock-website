@@ -27,8 +27,9 @@ export default function Checkout() {
   const selectedAccessoryKeys = (location.state as { selectedIds?: string[]; selectedAccessoryKeys?: string[] } | null)?.selectedAccessoryKeys;
 
   useEffect(() => {
+    // The cart asks visitors to sign in before they can order
     if (!user) {
-      navigate('/');
+      navigate('/cart', { replace: true });
     }
   }, [user, navigate]);
 

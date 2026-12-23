@@ -37,6 +37,8 @@
     "@vitejs/plugin-react": "^5.0.4",
     "autoprefixer": "^10.4.21",
     "firebase-tools": "^16.0.1",
+    "puppeteer-core": "^25.0.2",
+    "qrcode": "^1.5.4",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.23.16",

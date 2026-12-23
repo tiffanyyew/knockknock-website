@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Package, TrendingUp, PackageOpen, AlertCircle, RefreshCw } from 'lucide-react';
 import { getAllOrders, GlobalOrder } from '../../lib/adminService';
 import { productsData } from '../../data/products';
+import { currentSeriesId } from '../../lib/seriesIds';
 
 export default function AdminDashboard() {
   const [orders, setOrders] = useState<GlobalOrder[]>([]);
@@ -32,8 +33,8 @@ export default function AdminDashboard() {
     .map((s) => ({
       id: s.id,
       name: s.name,
-      count: orders.filter((o) => o.seriesId === s.id).length,
-      revenue: orders.filter((o) => o.seriesId === s.id).reduce((acc, o) => acc + (o.price ?? 0), 0),
+      count: orders.filter((o) => currentSeriesId(o.seriesId) === s.id).length,
+      revenue: orders.filter((o) => currentSeriesId(o.seriesId) === s.id).reduce((acc, o) => acc + (o.price ?? 0), 0),
     }))
     .sort((a, b) => b.count - a.count);
 
@@ -147,7 +148,7 @@ export default function AdminDashboard() {
                 </thead>
                 <tbody>
                   {recentOrders.map((order) => {
-                    const series = productsData.find((s) => s.id === order.seriesId);
+                    const series = productsData.find((s) => s.id === currentSeriesId(order.seriesId));
                     return (
                       <tr key={order.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
                         <td className="px-6 py-3 font-mono text-xs text-gray-500">#{order.id.toUpperCase().slice(0, 8)}</td>

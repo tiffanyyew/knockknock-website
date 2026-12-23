@@ -4,7 +4,10 @@
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "models/*.glb",
+      "hdri/studio_small_03_1k.hdr",
+      "series-poster.png"
     ],
     "rewrites": [
       {

@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { Camera, Mesh, Plane, Program, Renderer, Texture, Transform } from 'ogl';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './CircularGallery.css';
 
 function debounce(func, wait) {
@@ -407,6 +407,8 @@ class GalleryApp {
     if (this.renderer?.gl?.canvas?.parentNode) {
       this.renderer.gl.canvas.parentNode.removeChild(this.renderer.gl.canvas);
     }
+    // Free the graphics card now; browsers drop the oldest 3D canvas when about 16 are open
+    this.renderer?.gl?.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }
 
@@ -432,10 +434,23 @@ export default function CircularGallery({
   onItemClick
 }: CircularGalleryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [restarts, setRestarts] = useState(0);
+  // Kept outside the effect: a new click handler must not rebuild the whole gallery
+  const onItemClickRef = useRef(onItemClick);
+  onItemClickRef.current = onItemClick;
   useEffect(() => {
     if (!containerRef.current) return;
-    const app = new GalleryApp(containerRef.current, { items, bend, textColor, borderRadius, font, scrollSpeed, scrollEase, onItemClick });
-    return () => app.destroy();
-  }, [items, bend, textColor, borderRadius, font, scrollSpeed, scrollEase, onItemClick]);
+    const app = new GalleryApp(containerRef.current, { items, bend, textColor, borderRadius, font, scrollSpeed, scrollEase, onItemClick: (index: number) => onItemClickRef.current?.(index) });
+    // Build the gallery again if the graphics card drops it
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const lost = () => { if (restarts < 3) timer = setTimeout(() => setRestarts(restarts + 1), 1500); };
+    const canvas = containerRef.current.querySelector('canvas');
+    canvas?.addEventListener('webglcontextlost', lost);
+    return () => {
+      clearTimeout(timer);
+      canvas?.removeEventListener('webglcontextlost', lost);
+      app.destroy();
+    };
+  }, [items, bend, textColor, borderRadius, font, scrollSpeed, scrollEase, restarts]);
   return <div className="circular-gallery" ref={containerRef} />;
 }

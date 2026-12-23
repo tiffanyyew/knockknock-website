@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { randomId } from '../lib/random';
+import { withCurrentIds } from '../lib/seriesIds';
 
 export interface Character {
   id: string;
@@ -93,6 +94,7 @@ interface StoreState {
   collection: string[]; // Character IDs
   wishlist: string[]; // Series IDs
   characterWishlist: string[]; // Character IDs
+  accessoryWishlist: string[]; // Accessory IDs
   orders: OrderItem[]; // Purchased boxes
   savedAddresses: SavedAddress[];
   toasts: { id: string; message: string; type: 'success' | 'error' | 'info' }[];
@@ -124,6 +126,7 @@ interface StoreState {
   addToWishlist: (seriesId: string) => void;
   removeFromWishlist: (seriesId: string) => void;
   toggleCharacterWishlist: (characterId: string) => void;
+  toggleAccessoryWishlist: (accessoryId: string) => void;
   addSavedAddress: (addr: Omit<SavedAddress, 'id'>) => void;
   updateSavedAddress: (id: string, data: Partial<SavedAddress>) => void;
   deleteSavedAddress: (id: string) => void;
@@ -145,6 +148,7 @@ export const useStore = create<StoreState>()(
       collection: [],
       wishlist: [],
       characterWishlist: [],
+      accessoryWishlist: [],
       orders: [],
       savedAddresses: [],
       toasts: [],
@@ -160,6 +164,7 @@ export const useStore = create<StoreState>()(
           collection: [],
           wishlist: [],
           characterWishlist: [],
+          accessoryWishlist: [],
           savedAddresses: [],
         }),
       setAdmin: (val) => set({ isAdmin: val }),
@@ -304,6 +309,12 @@ export const useStore = create<StoreState>()(
             ? state.characterWishlist.filter((id) => id !== characterId)
             : [...state.characterWishlist, characterId],
         })),
+      toggleAccessoryWishlist: (accessoryId) =>
+        set((state) => ({
+          accessoryWishlist: state.accessoryWishlist.includes(accessoryId)
+            ? state.accessoryWishlist.filter((id) => id !== accessoryId)
+            : [...state.accessoryWishlist, accessoryId],
+        })),
       addSavedAddress: (addr) =>
         set((state) => {
           const isFirst = state.savedAddresses.length === 0;
@@ -360,6 +371,7 @@ export const useStore = create<StoreState>()(
     }),
     {
       name: 'momo-blind-box-storage',
+      merge: (saved, state) => ({ ...state, ...withCurrentIds((saved ?? {}) as Partial<StoreState>) }),
       partialize: (state) => {
         const { toasts: _toasts, authReady: _authReady, seriesOverrides: _seriesOverrides, isAdmin: _isAdmin, ...rest } = state;
         return rest;
@@ -367,3 +379,6 @@ export const useStore = create<StoreState>()(
     }
   )
 );
+
+// Screenshot helper — dev only, never reaches production build
+if (import.meta.env?.DEV) (window as any).__store = useStore;

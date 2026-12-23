@@ -260,10 +260,7 @@ export default function Cart() {
             </button>
 
             <p className="text-sm text-gray-500 mb-8 leading-relaxed">
-              By placing your order, you agree to our{' '}
-              <Link to="/about-us" className="text-gray-700 hover:underline">Privacy policy</Link>{' '}
-              and{' '}
-              <Link to="/about-us" className="text-gray-700 hover:underline">Conditions of use</Link>.
+              This is a demo store. No real payment is processed.
             </p>
 
             <div className="h-px bg-gray-300 mb-8" />

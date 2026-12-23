@@ -52,7 +52,7 @@ const BANNER_SLIDES = [
     title: 'EMBROIDERED DREAM',
     subtitle: 'SERIES VOL. 1',
     color: '#85e0e0',
-    link: `/product/${productsData[0]?.id || 's1-starry-wish'}`
+    link: `/product/${productsData[0]?.id || 's1-embroidered-dream'}`
   },
   {
     id: 2,
@@ -60,7 +60,7 @@ const BANNER_SLIDES = [
     title: 'EMBROIDERED DREAM',
     subtitle: 'SERIES VOL. 1',
     color: '#85e0e0',
-    link: `/product/${productsData[0]?.id || 's1-starry-wish'}`
+    link: `/product/${productsData[0]?.id || 's1-embroidered-dream'}`
   },
   {
     id: 3,
@@ -68,7 +68,7 @@ const BANNER_SLIDES = [
     title: 'SOUL OF NUSANTARA',
     subtitle: 'SERIES VOL. 2',
     color: '#85e0e0',
-    link: `/product/${productsData[1]?.id || 's2-rainforest'}`
+    link: `/product/${productsData[1]?.id || 's2-soul-of-nusantara'}`
   }
 ];
 
@@ -89,7 +89,7 @@ export default function Home() {
     {
       name: 'SOUL OF NUSANTARA',
       title: 'Where Heritage Meets the Surreal.',
-      desc: `Six figures shaped by the spirit of Malaysia — the whisper of the keris blade, the pulse of the gamelan, the silhouette of the wayang screen.\n\nEach is a guardian of a living tradition, cast in blind-box form. Discover which spirit chooses you.`,
+      desc: `Two figures shaped by the spirit of Malaysia — the whisper of the keris blade, the pulse of the gamelan, the silhouette of the wayang screen.\n\nEach is a guardian of a living tradition, cast in blind-box form. Discover which spirit chooses you.`,
       image: productsData[1]?.image || 'https://images.unsplash.com/photo-1596461404969-9ce20c718f1f?q=80&w=800&auto=format&fit=crop'
     }
   ];
@@ -244,13 +244,13 @@ export default function Home() {
               {
                 src: '/coming-soon-ip-1.webp',
                 series: 'Series 03',
-                season: 'Q3 2025',
+                season: 'Date TBA',
                 desc: 'Rooted in the mythology of Peninsular Malaysia — six characters, three rarities.',
               },
               {
                 src: '/coming-soon-ip-2.webp',
                 series: 'Series 04',
-                season: 'Q4 2025',
+                season: 'Date TBA',
                 desc: 'A new chapter from the Nusantara universe, drawing from living traditions of the archipelago.',
               },
             ] as const).map((item, i) => (
@@ -271,7 +271,7 @@ export default function Home() {
                       <span className="text-[10px] font-bold uppercase tracking-[0.35em] text-stone-500">
                         {item.series}
                       </span>
-                      <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-stone-400">
+                      <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-stone-400">
                         {item.season}
                       </span>
                     </div>
@@ -405,13 +405,13 @@ export default function Home() {
                 num: '01',
                 title: 'Keris',
                 subtitle: 'The Sacred Blade',
-                body: 'A UNESCO Intangible Cultural Heritage — the keris is the spirit-weapon of the Malay world, carried across generations as a symbol of identity and cosmic power.',
+                body: 'The keris is the spirit-weapon of the Malay world, carried across generations as a symbol of identity and cosmic power.',
               },
               {
                 num: '02',
                 title: 'Batik',
                 subtitle: 'National Craft',
-                body: "Malaysia's cloth art, recognised by UNESCO in 2009. Wax-resist patterns that tell stories of nature, royalty, and community — translated into every sculpt of the Embroidered Dream series.",
+                body: "Malaysia's cloth art. Wax-resist patterns that tell stories of nature, royalty, and community — translated into every sculpt of the Embroidered Dream series.",
               },
               {
                 num: '03',
@@ -484,7 +484,7 @@ export default function Home() {
                     i === storyIdx ? 'bg-[#85e0e0]' : 'bg-stone-200 group-hover:bg-stone-300'
                   }`} />
                   <div>
-                    <p className={`text-[9px] font-bold uppercase tracking-[0.35em] transition-colors ${
+                    <p className={`text-[10px] font-bold uppercase tracking-[0.35em] transition-colors ${
                       i === storyIdx ? 'text-[#85e0e0]' : 'text-stone-300 group-hover:text-stone-400'
                     }`}>
                       {String(i + 1).padStart(2, '0')} · {story.title}
@@ -527,7 +527,7 @@ export default function Home() {
                   <span className="absolute right-5 top-4 select-none font-display text-[5rem] font-black leading-none text-white/[0.06] md:text-[7rem]">
                     {String(i + 1).padStart(2, '0')}
                   </span>
-                  <span className="absolute left-5 top-5 text-[9px] font-bold uppercase tracking-[0.5em] text-[#85e0e0]/55 md:left-7">
+                  <span className="absolute left-5 top-5 text-[10px] font-bold uppercase tracking-[0.5em] text-[#85e0e0]/55 md:left-7">
                     Series · {String(i + 1).padStart(2, '0')}
                   </span>
                   <div className="absolute bottom-0 left-0 right-0 px-5 pb-5 pt-12 md:px-7 md:pb-7">

@@ -2,12 +2,12 @@ import { Series } from '../store/useStore';
 
 export const productsData: Series[] = [
   {
-    id: 's1-starry-wish',
+    id: 's1-embroidered-dream',
     name: 'EMBROIDERED DREAM SERIES',
     description:
       'A magical collection inspired by the night sky and Malaysian folklore of wishing upon the stars. Each figure brings a unique celestial blessing.',
-    price: 35,
-    image: '/series-poster.webp',
+    price: 49.90,
+    image: '/series-poster-web.webp',
     featured: true,
     galleryAppendCharacters: false,
     galleryStrip: [
@@ -24,7 +24,7 @@ export const productsData: Series[] = [
       {
         id: 'c1-luna',
         name: 'Peony',
-        seriesId: 's1-starry-wish',
+        seriesId: 's1-embroidered-dream',
         rarity: 'Common',
         story: `Peony is the keeper of whispers. Every glass bead on her gown records a memory from a grander age—the scent of forgotten gardens and the echo of old stories. They say when moonlight hits a quiet room, Peony's beads turn into a swarm of golden fireflies. She keeps her eyes closed to savor a dream of eternal belonging. With her, you are never truly alone.
 
@@ -40,7 +40,7 @@ She represents Heritage and Emotional Continuity. She pays homage to the Peranak
       {
         id: 'c2-stella',
         name: 'Cinnabar',
-        seriesId: 's1-starry-wish',
+        seriesId: 's1-embroidered-dream',
         rarity: 'Common',
         story: `Cinnabar's crown is so grand that even the strongest winds cannot stir her. She represents the fusion of hope and prosperity, the fire of a thousand sunsets. Folklore tells of a maiden who crossed vast oceans to find her fate in the stars. She closes her eyes to pray for travelers and dreamers; she is the patron of "intertwined fates." If you seek a sign to start a new chapter, Cinnabar is the one whispering the way.
 
@@ -56,7 +56,7 @@ She represents Resilience and Fusion. She bridges the gap between ancestral root
       {
         id: 'c3-nova',
         name: 'Emerald',
-        seriesId: 's1-starry-wish',
+        seriesId: 's1-embroidered-dream',
         rarity: 'Rare',
         story: `Emerald listens to the heartbeat of the earth. Draped in a mantle of deep forest motifs and crowned with gilded flora, she sits atop an altar of sun-baked bricks. She is the silent protector of the wild and the untamed. If you catch the scent of fresh rain and ancient moss in your sleep, it is Emerald sitting by your side, weaving a dream of unshakable strength.
 
@@ -70,7 +70,7 @@ She represents Nature and Foundation. She reflects the sacred connection between
       {
         id: 'c4-aurora',
         name: 'Indigo',
-        seriesId: 's1-starry-wish',
+        seriesId: 's1-embroidered-dream',
         rarity: 'Secret',
         story: `Indigo is a muse who hides in the deep shadows of time. She is the spirit of intuition, responsible for catching falling starlight and dyeing it into the patterns of celestial silk. If you suddenly find a brilliant spark of inspiration, it is because Indigo secretly touched your thoughts. She keeps her eyes closed to visualize the future before she weaves it into reality. To her, life is a canvas of infinite, mysterious blues.
 
@@ -84,12 +84,12 @@ She represents Intuition and Creativity. She connects the traditional Malay art 
     ]
   },
   {
-    id: 's2-rainforest',
+    id: 's2-soul-of-nusantara',
     name: 'SOUL OF NUSANTARA SERIES',
     description: `Echoes of a forgotten land.
 Draped in heritage, bound by silence.
 They close their eyes to guard the secrets of the past.`,
-    price: 35,
+    price: 49.90,
     image: '/series-soul-nusantara-poster.webp',
     galleryAppendCharacters: false,
     galleryStrip: [
@@ -103,7 +103,7 @@ They close their eyes to guard the secrets of the past.`,
       {
         id: 'c5-fern',
         name: 'Keris',
-        seriesId: 's2-rainforest',
+        seriesId: 's2-soul-of-nusantara',
         rarity: 'Common',
         story: `Keris is the embodiment of a dormant blade. He stands in a posture of restrained power, wrapped in fabrics stained with the soot of ancient forges. His eyes are closed, feeling the air for the slightest vibration of injustice. He does not speak; his presence is the shadow that guards the gate between the seen and the unseen.
 
@@ -117,7 +117,7 @@ He represents Inner Strength and Silent Protection. In Malaysian culture, the Ke
       {
         id: 'c6-rafflesia',
         name: 'Dalang',
-        seriesId: 's2-rainforest',
+        seriesId: 's2-soul-of-nusantara',
         rarity: 'Rare',
         story: `A boy who does not speak, Dalang is the silent master of the spiritual world. Wrapped in fabrics stained with the colors of ancient secrets, he stands with his eyes closed to "see" the unseen connections of the universe. In his hands, he does not hold shadows; he holds the very threads of creation, drawing them into being with glowing gold.
 

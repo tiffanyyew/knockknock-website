@@ -24,12 +24,14 @@ const DIAMOND_BG = {
 
 export default function Navbar() {
   const cart = useStore((state) => state.cart);
+  const accessoryCart = useStore((state) => state.accessoryCart);
   const wishlist = useStore((state) => state.wishlist);
   const characterWishlist = useStore((state) => state.characterWishlist);
+  const accessoryWishlist = useStore((state) => state.accessoryWishlist);
   const user = useStore((state) => state.user);
   const isAdmin = useStore((state) => state.isAdmin);
-  const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
-  const wishlistCount = wishlist.length + characterWishlist.length;
+  const cartCount = [...cart, ...accessoryCart].reduce((acc, item) => acc + item.quantity, 0);
+  const wishlistCount = wishlist.length + characterWishlist.length + accessoryWishlist.length;
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -110,7 +112,7 @@ export default function Navbar() {
             >
               <Heart className="w-[18px] h-[18px]" />
               {wishlistCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-stone-900 text-[9px] font-bold text-white">
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-stone-900 text-[10px] font-bold text-white">
                   {wishlistCount}
                 </span>
               )}
@@ -159,7 +161,7 @@ export default function Navbar() {
             >
               <ShoppingBag className="w-[18px] h-[18px]" />
               {cartCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-stone-900 text-[9px] font-bold text-white">
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-stone-900 text-[10px] font-bold text-white">
                   {cartCount}
                 </span>
               )}
@@ -228,13 +230,13 @@ export default function Navbar() {
                       {user.name?.[0]?.toUpperCase() || 'U'}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[9px] font-bold uppercase tracking-[0.35em] text-white/30">Hello,</p>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-white/30">Hello,</p>
                       <p className="mt-0.5 text-sm font-bold text-white truncate">{user.name?.split(' ')[0] || 'there'} 👋</p>
                     </div>
                   </div>
                 ) : (
                   <div className="mb-6 rounded-xl border border-white/[0.07] bg-white/[0.04] px-4 py-3">
-                    <p className="text-[9px] font-bold uppercase tracking-[0.35em] text-white/30">Welcome</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-white/30">Welcome</p>
                     <p className="mt-1 text-sm font-semibold text-white/60">Sign in to your collection</p>
                   </div>
                 )}
@@ -301,7 +303,7 @@ export default function Navbar() {
 
               {/* Drawer footer */}
               <div className="relative z-10 border-t border-white/[0.07] px-6 py-4">
-                <p className="text-[9px] font-bold uppercase tracking-[0.4em] text-white/18 text-center">
+                <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/18 text-center">
                   Akar Budaya · Malaysian Heritage
                 </p>
               </div>

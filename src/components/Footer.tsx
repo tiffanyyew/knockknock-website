@@ -127,10 +127,6 @@ export default function Footer() {
             <span className="text-stone-700">·</span>
             <p className="font-semibold tracking-wide text-[#85e0e0]/35">Made in Malaysia</p>
           </div>
-          <div className="flex gap-5">
-            <Link to="/about-us" className="transition-colors hover:text-white">Privacy</Link>
-            <Link to="/about-us" className="transition-colors hover:text-white">Terms</Link>
-          </div>
         </div>
       </div>
     </footer>

@@ -184,7 +184,7 @@ export default function AuthModal({ isOpen, onClose, defaultTab = 'signup' }: Au
               <p className="font-serif text-[1.4rem] italic leading-[1.3] text-white/70">
                 "Collect the<br />soul of<br />Malaysia."
               </p>
-              <p className="mt-4 text-[9px] font-bold uppercase tracking-[0.5em] text-white/20">
+              <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.5em] text-white/20">
                 Akar Budaya · Warisan Nusantara
               </p>
             </div>

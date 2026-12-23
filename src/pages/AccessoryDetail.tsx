@@ -44,9 +44,9 @@ export default function AccessoryDetail({ kind }: { kind: Kind }) {
   const variants = product?.variants;
   const [variantId, setVariantId] = useState('');
   const [qty, setQty] = useState(1);
-  const [favorited, setFavorited] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const { addAccessoryToCart, showToast, user } = useStore();
+  const { addAccessoryToCart, accessoryWishlist, toggleAccessoryWishlist, showToast, user } = useStore();
+  const favorited = product ? accessoryWishlist.includes(product.id) : false;
   const navigate = useNavigate();
 
   const handleAddToCart = () => {
@@ -69,14 +69,16 @@ export default function AccessoryDetail({ kind }: { kind: Kind }) {
       return;
     }
     addAccessoryToCart({ accessoryId: product!.id, kind, variantId, quantity: qty });
-    navigate('/checkout');
+    // Check out this item only; everything else stays in the cart
+    navigate('/checkout', {
+      state: { selectedIds: [], selectedAccessoryKeys: [`${product!.id}-${variantId}`] },
+    });
   };
 
   useEffect(() => {
     if (!product) return;
     setActiveIndex(0);
     setQty(1);
-    setFavorited(false);
     if (product.variants?.[0]) setVariantId(product.variants[0].id);
     else setVariantId('');
   }, [product?.id]);
@@ -160,7 +162,10 @@ export default function AccessoryDetail({ kind }: { kind: Kind }) {
                     </h1>
                     <button
                       type="button"
-                      onClick={() => setFavorited((v) => !v)}
+                      onClick={() => {
+                        toggleAccessoryWishlist(product.id);
+                        showToast(favorited ? `${product.title} removed from wishlist` : `${product.title} added to wishlist!`, favorited ? 'info' : 'success');
+                      }}
                       className="mt-0.5 shrink-0 rounded-full border border-stone-200 bg-white p-2.5 text-stone-400 transition-all hover:border-[#85e0e0]/60 hover:text-[#5ecfcf]"
                       aria-pressed={favorited}
                       aria-label={favorited ? 'Remove from wishlist' : 'Add to wishlist'}

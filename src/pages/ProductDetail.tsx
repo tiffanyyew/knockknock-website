@@ -4,11 +4,13 @@ import { Heart, ChevronRight, ChevronLeft, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useStore } from '../store/useStore';
 import { useProducts } from '../hooks/useProducts';
-import { Canvas, useThree } from '@react-three/fiber';
+import { currentSeriesId } from '../lib/seriesIds';
+import { useThree } from '@react-three/fiber';
 import { OrbitControls, Environment, Html, useProgress, ContactShadows } from '@react-three/drei';
 import CircularGallery from '../components/CircularGallery';
 import { NormalizedGLTFModel } from '../components/NormalizedGLTFModel';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { ModelCanvas } from '../components/ModelCanvas';
 import * as THREE from 'three';
 
 const modelError = (
@@ -59,12 +61,12 @@ function CameraReset({ charId }: { charId: string }) {
 }
 
 const MODEL_MAP: Record<string, string> = {
-  'c1-luna': '/models/luna.glb',
-  'c2-stella': '/models/stella.glb',
-  'c3-nova': '/models/nova.glb',
-  'c4-aurora': '/models/aurora.glb',
-  'c5-fern': '/models/keris.glb',
-  'c6-rafflesia': '/models/dalang.glb',
+  'c1-luna': '/models/web/luna.glb',
+  'c2-stella': '/models/web/stella.glb',
+  'c3-nova': '/models/web/nova.glb',
+  'c4-aurora': '/models/web/aurora.glb',
+  'c5-fern': '/models/web/keris.glb',
+  'c6-rafflesia': '/models/web/dalang.glb',
 };
 
 function getModelUrl(charId: string): string | null {
@@ -86,7 +88,7 @@ export default function ProductDetail() {
   const { addToCart, characterWishlist, toggleCharacterWishlist, wishlist, addToWishlist, removeFromWishlist, showToast } = useStore();
   const navigate = useNavigate();
 
-  const product = products.find(p => p.id === id) || products[0];
+  const product = products.find(p => p.id === currentSeriesId(id ?? '')) || products[0];
   const boxCount = product.characters.length;
   const currentChar = product.characters[modelIndex];
   const storyChar = product.characters[storyIndex];
@@ -180,7 +182,10 @@ export default function ProductDetail() {
         <div id="product-3d-viewer" className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-[#fafafa] group scroll-mt-28">
           {modelUrl ? (
             <ErrorBoundary key={`eb-${currentChar.id}`} fallback={modelError}>
-              <Canvas camera={{ position: [0, 1.5, 6], fov: 45 }}>
+              <ModelCanvas
+                camera={{ position: [0, 1.5, 6], fov: 45 }}
+                picture={<img src={currentChar.image} alt={currentChar.name} className="h-full w-full object-contain p-6" />}
+              >
                 <ambientLight intensity={0.6} />
                 <directionalLight position={[5, 10, 5]} intensity={1} />
                 <Suspense fallback={<ModelLoader />}>
@@ -188,13 +193,13 @@ export default function ProductDetail() {
                   <ContactShadows position={[0, -1.5, 0]} opacity={0.3} scale={10} blur={2} far={4} />
                 </Suspense>
                 {/* Reflections come from another server, so the model must not wait for them */}
-                <ErrorBoundary>
+                <ErrorBoundary fallback={<Suspense fallback={null}><Environment files="/hdri/studio_small_03_512.hdr" /></Suspense>}>
                   <Suspense fallback={null}>
                     <Environment preset="city" />
                   </Suspense>
                 </ErrorBoundary>
                 <CameraReset charId={currentChar.id} />
-              </Canvas>
+              </ModelCanvas>
             </ErrorBoundary>
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-stone-50">
@@ -267,7 +272,7 @@ export default function ProductDetail() {
           </div>
 
           <div className="text-center text-xs text-gray-500 mb-4">
-            No duplicates if chosen from the SAME SET
+            No duplicates when you buy the WHOLE BOX
           </div>
           <button
             onClick={() => setShowHowToPlay(true)}
@@ -285,15 +290,28 @@ export default function ProductDetail() {
           <div className="h-px flex-1 ml-4 bg-gray-100" />
         </div>
         <div style={{ height: 'clamp(220px, 55vw, 400px)', position: 'relative' }}>
-          <CircularGallery
-            items={galleryItems}
-            bend={1}
-            textColor="#85e0e0"
-            borderRadius={0.05}
-            scrollSpeed={2}
-            scrollEase={0.05}
-            onItemClick={(idx) => setLightboxIndex(idx)}
-          />
+          {/* The moving gallery needs 3D graphics; without them the same pictures stand in a row */}
+          <ErrorBoundary
+            fallback={
+              <div className="flex h-full items-center gap-4 overflow-x-auto">
+                {galleryItems.map((item, idx) => (
+                  <button key={idx} onClick={() => setLightboxIndex(idx)} className="h-[70%] shrink-0">
+                    <img src={item.image} alt={item.text} loading="lazy" className="h-full rounded-lg object-cover" />
+                  </button>
+                ))}
+              </div>
+            }
+          >
+            <CircularGallery
+              items={galleryItems}
+              bend={1}
+              textColor="#85e0e0"
+              borderRadius={0.05}
+              scrollSpeed={2}
+              scrollEase={0.05}
+              onItemClick={(idx) => setLightboxIndex(idx)}
+            />
+          </ErrorBoundary>
         </div>
       </div>
 
@@ -501,7 +519,7 @@ export default function ProductDetail() {
               <div className="p-6 space-y-4 text-sm text-gray-600 leading-relaxed">
                 {[
                   { step: '1', title: 'Choose your boxes', desc: 'Click "Draw One" to pick a single blind box, or "Buy Whole Box" to grab the entire set of characters.' },
-                  { step: '2', title: 'Select & confirm', desc: 'In the box picker, tap the slots you want. Each slot hides a random character — no duplicates within the same set.' },
+                  { step: '2', title: 'Select & confirm', desc: 'In the box picker, tap the slots you want. Each slot hides a random character. Take the whole box to get every character with no duplicates.' },
                   { step: '3', title: 'Head to checkout', desc: 'Your selections are added to the cart. Complete payment to officially place your order.' },
                   { step: '4', title: 'Unbox your surprise', desc: 'Go to the Unboxing Room and open each box to reveal which character you got. Rare and Secret drops include special effects!' },
                 ].map(({ step, title, desc }) => (
@@ -542,7 +560,7 @@ export default function ProductDetail() {
                   <X className="w-6 h-6" />
                 </button>
                 <h2 className="text-xl font-bold text-gray-900 mb-1">Box Status</h2>
-                <p className="text-sm text-gray-500">No duplicates if chosen from the SAME SET</p>
+                <p className="text-sm text-gray-500">No duplicates when you buy the WHOLE BOX</p>
               </div>
 
               <div className="p-4 sm:p-8 overflow-y-auto bg-[#fdfbf7]">

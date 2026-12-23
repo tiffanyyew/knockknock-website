@@ -134,7 +134,7 @@ export default function Collection() {
                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
                           />
                           <span
-                            className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider ${
+                            className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
                               char.rarity === 'Secret'
                                 ? 'bg-[#0c0c0a] text-[#85e0e0]'
                                 : char.rarity === 'Rare'

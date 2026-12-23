@@ -31,7 +31,7 @@ npm run dev
 
 Fill in `.env.local` with your Firebase web app settings before the last step, then open http://localhost:3000.
 
-The 3D models (`public/models/*.glb`) are too large for this repository, so 3D previews stay empty in a fresh copy. They work on the live site.
+The 3D models (`public/models/web/*.glb`) are too large for this repository, so 3D previews stay empty in a fresh copy. They work on the live site.
 
 ## Commands
 

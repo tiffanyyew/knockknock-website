@@ -9,6 +9,7 @@ import {
   type GlobalAccessoryOrder,
 } from '../../lib/adminService';
 import { productsData } from '../../data/products';
+import { currentSeriesId } from '../../lib/seriesIds';
 import { useStore } from '../../store/useStore';
 
 type FilterStatus = 'all' | 'to-unbox' | 'unboxed';
@@ -238,7 +239,7 @@ export default function AdminOrders() {
                 </thead>
                 <tbody>
                   {filtered.map((order) => {
-                    const series = productsData.find((s) => s.id === order.seriesId);
+                    const series = productsData.find((s) => s.id === currentSeriesId(order.seriesId));
                     const character = series?.characters.find((c) => c.id === order.characterId);
                     return (
                       <tr key={order.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">

@@ -110,7 +110,7 @@ export default function OrderConfirmation() {
         >
           <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-1">Estimated Delivery</p>
           <p className="text-lg font-bold">3–7 Business Days</p>
-          <p className="text-sm text-gray-400 mt-1">You'll receive a shipping confirmation by email.</p>
+          <p className="text-sm text-gray-400 mt-1">You can follow the delivery status in your profile.</p>
         </motion.div>
 
         {/* CTAs */}

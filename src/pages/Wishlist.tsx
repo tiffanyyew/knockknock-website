@@ -2,11 +2,13 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { useProducts } from '../hooks/useProducts';
+import { useAccessories } from '../context/AccessoriesContext';
 import { Heart, X } from 'lucide-react';
 
 export default function Wishlist() {
   const products = useProducts();
-  const { wishlist, removeFromWishlist, characterWishlist, toggleCharacterWishlist, showToast } = useStore();
+  const { wishlist, removeFromWishlist, characterWishlist, toggleCharacterWishlist, accessoryWishlist, toggleAccessoryWishlist, showToast } = useStore();
+  const { phoneCases, keychains, loaded: accessoriesLoaded } = useAccessories();
 
   // Detect and clean up wishlist entries whose products no longer exist
   const cleanedRef = useRef(false);
@@ -26,6 +28,15 @@ export default function Wishlist() {
     }
   }, [products]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Same for accessories, once the shop's current list has arrived
+  useEffect(() => {
+    if (!accessoriesLoaded) return;
+    const missing = accessoryWishlist.filter(id => ![...phoneCases, ...keychains].some(item => item.id === id));
+    if (missing.length === 0) return;
+    missing.forEach(toggleAccessoryWishlist);
+    showToast('Some wishlist items are no longer available and have been removed.', 'info');
+  }, [accessoriesLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const wishlistItems = wishlist
     .map(id => products.find(p => p.id === id))
     .filter(item => item !== undefined);
@@ -40,7 +51,12 @@ export default function Wishlist() {
     })
     .filter(item => item !== null);
 
-  const isEmpty = wishlistItems.length === 0 && charWishlistItems.length === 0;
+  const accessoryItems = [
+    ...phoneCases.map((item) => ({ ...item, kind: 'phone-case', kindLabel: 'Phone case' })),
+    ...keychains.map((item) => ({ ...item, kind: 'keychain', kindLabel: 'Keychain' })),
+  ].filter((item) => accessoryWishlist.includes(item.id));
+
+  const isEmpty = wishlistItems.length === 0 && charWishlistItems.length === 0 && accessoryItems.length === 0;
 
   if (isEmpty) {
     return (
@@ -131,7 +147,7 @@ export default function Wishlist() {
 
       {/* Series Wishlist */}
       {wishlistItems.length > 0 && (
-        <div>
+        <div className={accessoryItems.length > 0 ? 'mb-16' : undefined}>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-bold uppercase tracking-widest text-gray-400">
               Series
@@ -168,6 +184,58 @@ export default function Wishlist() {
 
                 <button
                   onClick={() => { removeFromWishlist(item!.id); showToast(`${item!.name} removed from wishlist`, 'info'); }}
+                  className="absolute top-8 right-0 w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Accessory Wishlist */}
+      {accessoryItems.length > 0 && (
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-gray-400">
+              Accessories
+            </h2>
+            <span className="text-sm font-semibold text-black">
+              {accessoryItems.length} {accessoryItems.length === 1 ? 'item' : 'items'}
+            </span>
+          </div>
+
+          <div className="border-t border-gray-200">
+            {accessoryItems.map((item) => (
+              <div key={item.id} className="flex flex-col sm:flex-row py-8 border-b border-gray-200 gap-8 relative group">
+                <Link to={`/category/${item.kind}/${item.id}`} className="shrink-0">
+                  <div className="w-48 h-48 bg-[#f5f5f5] flex items-center justify-center p-4">
+                    {item.image && (
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="max-w-full max-h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500"
+                      />
+                    )}
+                  </div>
+                </Link>
+
+                <div className="flex-1 flex flex-col justify-start pt-2 pr-14">
+                  <Link to={`/category/${item.kind}/${item.id}`}>
+                    <h3 className="text-lg font-bold text-black hover:underline">
+                      {item.title}
+                    </h3>
+                  </Link>
+                  <p className="text-sm text-gray-500 mt-1">{item.kindLabel}</p>
+                  <div className="text-xl font-medium text-gray-900 mt-4">
+                    RM{item.price.toFixed(2)}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => { toggleAccessoryWishlist(item.id); showToast(`${item.title} removed from wishlist`, 'info'); }}
+                  aria-label={`Remove ${item.title} from wishlist`}
                   className="absolute top-8 right-0 w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
                 >
                   <X className="w-4 h-4" />

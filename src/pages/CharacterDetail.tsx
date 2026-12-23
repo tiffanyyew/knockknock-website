@@ -4,18 +4,19 @@ import { useProducts } from '../hooks/useProducts';
 import { useStore } from '../store/useStore';
 import Character3D from '../components/Character3D';
 import { NormalizedGLTFModel } from '../components/NormalizedGLTFModel';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ChevronLeft, Lock, BookOpen } from 'lucide-react';
-import { Canvas } from '@react-three/fiber';
+import { ModelCanvas } from '../components/ModelCanvas';
 import { OrbitControls, Environment, Html, useProgress } from '@react-three/drei';
 import { Suspense } from 'react';
 
 const MODEL_MAP: Record<string, string> = {
-  'c1-luna': '/models/luna.glb',
-  'c2-stella': '/models/stella.glb',
-  'c3-nova': '/models/nova.glb',
-  'c4-aurora': '/models/aurora.glb',
-  'c5-fern': '/models/keris.glb',
-  'c6-rafflesia': '/models/dalang.glb',
+  'c1-luna': '/models/web/luna.glb',
+  'c2-stella': '/models/web/stella.glb',
+  'c3-nova': '/models/web/nova.glb',
+  'c4-aurora': '/models/web/aurora.glb',
+  'c5-fern': '/models/web/keris.glb',
+  'c6-rafflesia': '/models/web/dalang.glb',
 };
 
 function ModelLoader() {
@@ -107,7 +108,10 @@ export default function CharacterDetail() {
           </div>
 
           <div className="flex-1 w-full h-full rounded-[2.5rem] overflow-hidden relative">
-            <Canvas camera={{ position: [0, 1.5, 6], fov: 45 }}>
+            <ModelCanvas
+              camera={{ position: [0, 1.5, 6], fov: 45 }}
+              picture={<img src={character.image} alt={character.name} className="h-full w-full object-contain p-6" />}
+            >
               <ambientLight intensity={0.65} />
               <directionalLight position={[5, 10, 5]} intensity={1} />
               <Suspense fallback={<ModelLoader />}>
@@ -116,8 +120,13 @@ export default function CharacterDetail() {
                 ) : (
                   <Character3D color={character.color} />
                 )}
-                <Environment preset="city" />
               </Suspense>
+              {/* Reflections come from another server, so the character must not wait for them */}
+              <ErrorBoundary fallback={<Suspense fallback={null}><Environment files="/hdri/studio_small_03_512.hdr" /></Suspense>}>
+                <Suspense fallback={null}>
+                  <Environment preset="city" />
+                </Suspense>
+              </ErrorBoundary>
               <OrbitControls
                 enableZoom
                 minDistance={1}
@@ -127,7 +136,7 @@ export default function CharacterDetail() {
                 enableDamping
                 dampingFactor={0.08}
               />
-            </Canvas>
+            </ModelCanvas>
           </div>
         </motion.div>
 

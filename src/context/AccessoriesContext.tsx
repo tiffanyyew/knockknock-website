@@ -7,6 +7,8 @@ type AccessoriesContextValue = {
   phoneCases: AccessoryItem[];
   keychains: AccessoryItem[];
   loading: boolean;
+  /** True once the list comes from the database instead of the built-in one. */
+  loaded: boolean;
   reload: () => Promise<void>;
 };
 
@@ -14,6 +16,7 @@ const AccessoriesContext = createContext<AccessoriesContextValue>({
   phoneCases: phoneCaseProducts,
   keychains: keychainProducts,
   loading: false,
+  loaded: false,
   reload: async () => {},
 });
 
@@ -21,6 +24,7 @@ export function AccessoriesProvider({ children }: { children: ReactNode }) {
   const [phoneCases, setPhoneCases] = useState<AccessoryItem[]>(phoneCaseProducts);
   const [keychains, setKeychains] = useState<AccessoryItem[]>(keychainProducts);
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -29,6 +33,7 @@ export function AccessoriesProvider({ children }: { children: ReactNode }) {
       if (docs.length > 0) {
         setPhoneCases(docs.filter((d) => d.kind === 'phone-case') as AccessoryItem[]);
         setKeychains(docs.filter((d) => d.kind === 'keychain') as AccessoryItem[]);
+        setLoaded(true);
       }
     } finally {
       setLoading(false);
@@ -40,7 +45,7 @@ export function AccessoriesProvider({ children }: { children: ReactNode }) {
   }, [reload]);
 
   return (
-    <AccessoriesContext.Provider value={{ phoneCases, keychains, loading, reload }}>
+    <AccessoriesContext.Provider value={{ phoneCases, keychains, loading, loaded, reload }}>
       {children}
     </AccessoriesContext.Provider>
   );

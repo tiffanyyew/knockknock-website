@@ -6,13 +6,13 @@ const PILLARS = [
     num: '01',
     title: 'Keris',
     subtitle: 'The Sacred Blade',
-    body: 'Forged over centuries in the Malay world, the keris is more than a weapon — it is a living artefact believed to carry its own spirit. A UNESCO Intangible Cultural Heritage. Our Soul of Nusantara series channels this sacred symbolism into every sculpt.',
+    body: 'Forged over centuries in the Malay world, the keris is more than a weapon — it is a living artefact believed to carry its own spirit. Our Soul of Nusantara series channels this sacred symbolism into every sculpt.',
   },
   {
     num: '02',
     title: 'Batik',
     subtitle: 'National Craft',
-    body: 'Recognised by UNESCO in 2009, Malaysian batik transforms cloth into landscape through wax and dye. Our Embroidered Dream series takes this language of layered patterns and brings it into three-dimensional collectible form.',
+    body: 'Malaysian batik transforms cloth into landscape through wax and dye. Our Embroidered Dream series takes this language of layered patterns and brings it into three-dimensional collectible form.',
   },
   {
     num: '03',
